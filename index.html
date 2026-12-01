@@ -3246,7 +3246,10 @@ Object.values(shiftStaffMap).forEach((staff) => {
   }
 });
 
-function getEngineerCompanyProvinceBadge(engineerName, engineerData) {
+function getEngineerCompanyProvinceBadge(
+  engineerName,
+  engineerData
+) {
   let name = String(engineerName || '').trim();
   let upperName = name.toUpperCase();
 
@@ -3258,37 +3261,8 @@ function getEngineerCompanyProvinceBadge(engineerName, engineerData) {
     company = 'BNT';
   }
 
-  engineerData = engineerData || {};
-
-  let firstJob =
-    Array.isArray(engineerData.jobs) &&
-    engineerData.jobs.length > 0
-      ? engineerData.jobs[0]
-      : {};
-
-  let province = String(
-    engineerData.province ||
-    firstJob['Province Name'] ||
-    ''
-  ).trim();
-
-  /*
-   * ถ้ายังไม่พบจังหวัด:
-   * ใช้จังหวัดจาก Job ใดก็ได้ที่มี Province Name
-   */
-  if (!province && Array.isArray(engineerData.jobs)) {
-    let provinceJob = engineerData.jobs.find((job) => {
-      return String(job?.['Province Name'] || '').trim();
-    });
-
-    if (provinceJob) {
-      province = String(
-        provinceJob['Province Name'] || ''
-      ).trim();
-    }
-  }
-
-  let provinceText = province || 'ไม่ระบุจังหวัด';
+  let provinceText =
+    getEngineerProvince(engineerData);
 
   let badgeText = company
     ? company + ' | ' + provinceText
@@ -3307,12 +3281,114 @@ function getEngineerDisplayName(engineerName) {
     .trim();
 }
 
+const ENGINEER_PROVINCE_NAME_MAP = {
+  'kalasin': 'กาฬสินธุ์',
+  'กาฬสินธุ์': 'กาฬสินธุ์',
+
+  'khon kaen': 'ขอนแก่น',
+  'khonkaen': 'ขอนแก่น',
+  'ขอนแก่น': 'ขอนแก่น',
+
+  'chaiyaphum': 'ชัยภูมิ',
+  'ชัยภูมิ': 'ชัยภูมิ',
+
+  'nakhon phanom': 'นครพนม',
+  'nakhonphanom': 'นครพนม',
+  'นครพนม': 'นครพนม',
+
+  'nakhon ratchasima': 'นครราชสีมา',
+  'nakhonratchasima': 'นครราชสีมา',
+  'korat': 'นครราชสีมา',
+  'นครราชสีมา': 'นครราชสีมา',
+
+  'bueng kan': 'บึงกาฬ',
+  'buengkan': 'บึงกาฬ',
+  'bung kan': 'บึงกาฬ',
+  'บึงกาฬ': 'บึงกาฬ',
+
+  'buriram': 'บุรีรัมย์',
+  'buri ram': 'บุรีรัมย์',
+  'บุรีรัมย์': 'บุรีรัมย์',
+
+  'maha sarakham': 'มหาสารคาม',
+  'mahasarakham': 'มหาสารคาม',
+  'มหาสารคาม': 'มหาสารคาม',
+
+  'mukdahan': 'มุกดาหาร',
+  'มุกดาหาร': 'มุกดาหาร',
+
+  'yasothon': 'ยโสธร',
+  'ยโสธร': 'ยโสธร',
+
+  'roi et': 'ร้อยเอ็ด',
+  'roiet': 'ร้อยเอ็ด',
+  'ร้อยเอ็ด': 'ร้อยเอ็ด',
+
+  'loei': 'เลย',
+  'เลย': 'เลย',
+
+  'si sa ket': 'ศรีสะเกษ',
+  'sisaket': 'ศรีสะเกษ',
+  'si saket': 'ศรีสะเกษ',
+  'ศรีสะเกษ': 'ศรีสะเกษ',
+
+  'sakon nakhon': 'สกลนคร',
+  'sakonnakhon': 'สกลนคร',
+  'สกลนคร': 'สกลนคร',
+
+  'surin': 'สุรินทร์',
+  'สุรินทร์': 'สุรินทร์',
+
+  'nong khai': 'หนองคาย',
+  'nongkhai': 'หนองคาย',
+  'หนองคาย': 'หนองคาย',
+
+  'nong bua lamphu': 'หนองบัวลำภู',
+  'nongbualamphu': 'หนองบัวลำภู',
+  'nlp': 'หนองบัวลำภู',
+  'หนองบัวลำภู': 'หนองบัวลำภู',
+
+  'amnat charoen': 'อำนาจเจริญ',
+  'amnatcharoen': 'อำนาจเจริญ',
+  'อำนาจเจริญ': 'อำนาจเจริญ',
+
+  'udon thani': 'อุดรธานี',
+  'udonthani': 'อุดรธานี',
+  'อุดรธานี': 'อุดรธานี',
+
+  'ubon ratchathani': 'อุบลราชธานี',
+  'ubonratchathani': 'อุบลราชธานี',
+  'อุบลราชธานี': 'อุบลราชธานี'
+};
+
+function normalizeEngineerProvinceName(value) {
+  let raw = String(value || '').trim();
+
+  if (!raw) {
+    return '';
+  }
+
+  let key = raw
+    .toLowerCase()
+    .replace(/[._-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  let compactKey = key.replace(/\s+/g, '');
+
+  return (
+    ENGINEER_PROVINCE_NAME_MAP[key] ||
+    ENGINEER_PROVINCE_NAME_MAP[compactKey] ||
+    raw
+  );
+}
+
 function getEngineerProvince(engineerData) {
   engineerData = engineerData || {};
 
-  let province = String(
+  let province = normalizeEngineerProvinceName(
     engineerData.province || ''
-  ).trim();
+  );
 
   if (province) {
     return province;
@@ -3326,9 +3402,13 @@ function getEngineerProvince(engineerData) {
     });
 
     if (provinceJob) {
-      return String(
+      province = normalizeEngineerProvinceName(
         provinceJob['Province Name'] || ''
-      ).trim();
+      );
+
+      if (province) {
+        return province;
+      }
     }
   }
 
