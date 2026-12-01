@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>🚀 NOC Command Center</title>
+    <title>🚀 ADMIN-TEST</title>
 
     <!-- ✅ LIB -->
     <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
@@ -3262,8 +3262,6 @@ function getEngineerCompanyProvinceBadge(engineerName, engineerData) {
     company = 'NQM';
   } else if (upperName.startsWith('BNT')) {
     company = 'BNT';
-  } else {
-    return '';
   }
 
   engineerData = engineerData || {};
@@ -3280,11 +3278,31 @@ function getEngineerCompanyProvinceBadge(engineerName, engineerData) {
     ''
   ).trim();
 
+  /*
+   * ถ้ายังไม่พบจังหวัด:
+   * ใช้จังหวัดจาก Job ใดก็ได้ที่มี Province Name
+   */
+  if (!province && Array.isArray(engineerData.jobs)) {
+    let provinceJob = engineerData.jobs.find((job) => {
+      return String(job?.['Province Name'] || '').trim();
+    });
+
+    if (provinceJob) {
+      province = String(
+        provinceJob['Province Name'] || ''
+      ).trim();
+    }
+  }
+
   let provinceText = province || 'ไม่ระบุจังหวัด';
+
+  let badgeText = company
+    ? company + ' | ' + provinceText
+    : provinceText;
 
   return `
     <span class="engineer-company-province-badge">
-      ${company} | ${provinceText}
+      ${badgeText}
     </span>
   `;
 }
