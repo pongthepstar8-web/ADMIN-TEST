@@ -3132,7 +3132,7 @@ sourceData.forEach((r) => {
               (eng) =>
                 `    <button class="engineer-btn"      onclick='window.filterEngineer(${JSON.stringify(
                   eng
-                )}, this)'>      👷 ${eng}    </button>  `
+                )}, this)'>      👷 ${getEngineerDisplayName(eng)}    </button>  `
             )
             .join('');
         let districtMap = {};
@@ -3252,6 +3252,49 @@ Object.values(shiftStaffMap).forEach((staff) => {
   }
 });
 
+function getEngineerCompanyProvinceBadge(engineerName, engineerData) {
+  let name = String(engineerName || '').trim();
+  let upperName = name.toUpperCase();
+
+  let company = '';
+
+  if (upperName.startsWith('NQM')) {
+    company = 'NQM';
+  } else if (upperName.startsWith('BNT')) {
+    company = 'BNT';
+  } else {
+    return '';
+  }
+
+  engineerData = engineerData || {};
+
+  let firstJob =
+    Array.isArray(engineerData.jobs) &&
+    engineerData.jobs.length > 0
+      ? engineerData.jobs[0]
+      : {};
+
+  let province = String(
+    engineerData.province ||
+    firstJob['Province Name'] ||
+    ''
+  ).trim();
+
+  let provinceText = province || 'ไม่ระบุจังหวัด';
+
+  return `
+    <span class="engineer-company-province-badge">
+      ${company} | ${provinceText}
+    </span>
+  `;
+}
+
+function getEngineerDisplayName(engineerName) {
+  return String(engineerName || '')
+    .replace(/^(NQM|BNT)\s*[-_:|]?\s*/i, '')
+    .trim();
+}
+
 // ✅ 2. เติมงานจาก Assign to
 jobs.forEach((r) => {
   let jobProvince = r['Province Name'] || '';
@@ -3305,6 +3348,39 @@ jobs.forEach((r) => {
       <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>
 
       <style>
+
+        .engineer-name-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+
+.engineer-name-row .engineer-name {
+  min-width: 0;
+  flex: 1;
+}
+
+.engineer-company-province-badge {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 175px;
+  padding: 5px 9px;
+  border: 1px solid rgba(56, 189, 248, 0.6);
+  border-radius: 999px;
+  background: rgba(14, 165, 233, 0.15);
+  color: #7dd3fc;
+  box-shadow: 0 0 9px rgba(14, 165, 233, 0.2);
+  font-family: Arial, sans-serif;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1.2;
+  white-space: normal;
+  text-align: center;
+}
 
         .nearby-flow-line {
   stroke-dasharray: 10 18;
@@ -4344,10 +4420,17 @@ Object.entries(engineers)
             ${isPool ? '🛟' : '👷'}
           </div>
 
-          <div class="engineer-main">
-            <div class="engineer-name">
-              ${eng}
-            </div>
+          <div class="engineer-head">
+  <div class="engineer-icon">👷</div>
+
+  <div style="flex:1;min-width:0">
+    <div class="engineer-name-row">
+  <h3 class="engineer-name">
+    ${getEngineerDisplayName(name)}
+  </h3>
+
+  ${getEngineerCompanyProvinceBadge(name, info)}
+</div>
 
             <div class="engineer-badges">
               <span class="eng-chip ${onDuty || isPool ? 'on' : 'off'}">
