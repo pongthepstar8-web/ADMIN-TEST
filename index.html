@@ -3127,6 +3127,165 @@ sourceData.forEach((r) => {
           jobs.push({ ...r, score, overdue, limit });
         });
         jobs.sort((a, b) => b.score - a.score);
+
+        const ENGINEER_PROVINCE_NAME_MAP = {
+  'kalasin': 'กาฬสินธุ์',
+  'กาฬสินธุ์': 'กาฬสินธุ์',
+
+  'khon kaen': 'ขอนแก่น',
+  'khonkaen': 'ขอนแก่น',
+  'ขอนแก่น': 'ขอนแก่น',
+
+  'chaiyaphum': 'ชัยภูมิ',
+  'ชัยภูมิ': 'ชัยภูมิ',
+
+  'nakhon phanom': 'นครพนม',
+  'nakhonphanom': 'นครพนม',
+  'นครพนม': 'นครพนม',
+
+  'nma': 'นครราชสีมา',
+'nma 1': 'นครราชสีมา',
+'nma1': 'นครราชสีมา',
+'nma 2': 'นครราชสีมา',
+'nma2': 'นครราชสีมา',
+'nma 3': 'นครราชสีมา',
+'nma3': 'นครราชสีมา',
+
+'nakhon ratchasima': 'นครราชสีมา',
+'nakhonratchasima': 'นครราชสีมา',
+'korat': 'นครราชสีมา',
+'นครราชสีมา': 'นครราชสีมา',
+
+  'bueng kan': 'บึงกาฬ',
+  'buengkan': 'บึงกาฬ',
+  'bung kan': 'บึงกาฬ',
+  'บึงกาฬ': 'บึงกาฬ',
+
+  'buriram': 'บุรีรัมย์',
+  'buri ram': 'บุรีรัมย์',
+  'บุรีรัมย์': 'บุรีรัมย์',
+
+  'maha sarakham': 'มหาสารคาม',
+  'mahasarakham': 'มหาสารคาม',
+  'มหาสารคาม': 'มหาสารคาม',
+
+  'mukdahan': 'มุกดาหาร',
+  'มุกดาหาร': 'มุกดาหาร',
+
+  'yasothon': 'ยโสธร',
+  'ยโสธร': 'ยโสธร',
+
+  'roi et': 'ร้อยเอ็ด',
+  'roiet': 'ร้อยเอ็ด',
+  'ร้อยเอ็ด': 'ร้อยเอ็ด',
+
+  'loei': 'เลย',
+  'เลย': 'เลย',
+
+  'si sa ket': 'ศรีสะเกษ',
+  'sisaket': 'ศรีสะเกษ',
+  'si saket': 'ศรีสะเกษ',
+  'ศรีสะเกษ': 'ศรีสะเกษ',
+
+  'sakon nakhon': 'สกลนคร',
+  'sakonnakhon': 'สกลนคร',
+  'สกลนคร': 'สกลนคร',
+
+  'surin': 'สุรินทร์',
+  'สุรินทร์': 'สุรินทร์',
+
+  'nong khai': 'หนองคาย',
+  'nongkhai': 'หนองคาย',
+  'หนองคาย': 'หนองคาย',
+
+  'nong bua lamphu': 'หนองบัวลำภู',
+  'nongbualamphu': 'หนองบัวลำภู',
+  'nlp': 'หนองบัวลำภู',
+  'หนองบัวลำภู': 'หนองบัวลำภู',
+
+  'amnat charoen': 'อำนาจเจริญ',
+  'amnatcharoen': 'อำนาจเจริญ',
+  'อำนาจเจริญ': 'อำนาจเจริญ',
+
+  'udon thani': 'อุดรธานี',
+  'udonthani': 'อุดรธานี',
+  'อุดรธานี': 'อุดรธานี',
+
+  'ubn': 'อุบลราชธานี',
+'ubon': 'อุบลราชธานี',
+'ubon ratchathani': 'อุบลราชธานี',
+'ubonratchathani': 'อุบลราชธานี',
+'อุบลราชธานี': 'อุบลราชธานี',
+};
+
+function normalizeEngineerProvinceName(value) {
+  let raw = String(value || '').trim();
+
+  if (!raw) {
+    return '';
+  }
+
+  let key = raw
+    .toLowerCase()
+    .replace(/[._-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  let compactKey = key.replace(/\s+/g, '');
+
+  return (
+    ENGINEER_PROVINCE_NAME_MAP[key] ||
+    ENGINEER_PROVINCE_NAME_MAP[compactKey] ||
+    raw
+  );
+}
+
+function getEngineerProvince(engineerData) {
+  engineerData = engineerData || {};
+
+  let staffProvince =
+  normalizeEngineerProvinceName(
+    staff.province || ''
+  );
+
+if (isEngineerJobSpecificFilterActive()) {
+  return;
+}
+
+if (
+  jobs.length > 0 &&
+  !dashboardFilteredEngineerProvinces.has(
+    staffProvince
+  )
+) {
+  return;
+}
+
+  if (province) {
+    return province;
+  }
+
+  if (Array.isArray(engineerData.jobs)) {
+    let provinceJob = engineerData.jobs.find((job) => {
+      return String(
+        job?.['Province Name'] || ''
+      ).trim();
+    });
+
+    if (provinceJob) {
+      province = normalizeEngineerProvinceName(
+        provinceJob['Province Name'] || ''
+      );
+
+      if (province) {
+        return province;
+      }
+    }
+  }
+
+  return 'ไม่ระบุจังหวัด';
+}
+
         /*
  * จังหวัดที่เหลืออยู่หลังผ่านตัวกรองทั้งหมดของ Dashboard:
  * Province, Search/Zone, Work, Status, Network Group และ KPI
@@ -3237,6 +3396,31 @@ console.log('ENGINEER WORKLOAD FILTER CONTEXT:', {
             });
             rootHtml += `</div>`;
           });
+
+          function findEngineerObjectKey(
+  engineerObject,
+  engineerName
+) {
+  let targetName = normalizeEngineerName(
+    engineerName
+  );
+
+  if (!targetName) {
+    return '';
+  }
+
+  return (
+    Object.keys(engineerObject || {}).find(
+      (existingName) => {
+        return (
+          normalizeEngineerName(existingName) ===
+          targetName
+        );
+      }
+    ) || ''
+  );
+}
+
           let engineers = {};
 
 let shiftStaffMap = getShiftStaffMapByProvince(prov);
@@ -3366,171 +3550,29 @@ function getEngineerDisplayName(engineerName) {
     .trim();
 }
 
-const ENGINEER_PROVINCE_NAME_MAP = {
-  'kalasin': 'กาฬสินธุ์',
-  'กาฬสินธุ์': 'กาฬสินธุ์',
-
-  'khon kaen': 'ขอนแก่น',
-  'khonkaen': 'ขอนแก่น',
-  'ขอนแก่น': 'ขอนแก่น',
-
-  'chaiyaphum': 'ชัยภูมิ',
-  'ชัยภูมิ': 'ชัยภูมิ',
-
-  'nakhon phanom': 'นครพนม',
-  'nakhonphanom': 'นครพนม',
-  'นครพนม': 'นครพนม',
-
-  'nma': 'นครราชสีมา',
-'nma 1': 'นครราชสีมา',
-'nma1': 'นครราชสีมา',
-'nma 2': 'นครราชสีมา',
-'nma2': 'นครราชสีมา',
-'nma 3': 'นครราชสีมา',
-'nma3': 'นครราชสีมา',
-
-'nakhon ratchasima': 'นครราชสีมา',
-'nakhonratchasima': 'นครราชสีมา',
-'korat': 'นครราชสีมา',
-'นครราชสีมา': 'นครราชสีมา',
-
-  'bueng kan': 'บึงกาฬ',
-  'buengkan': 'บึงกาฬ',
-  'bung kan': 'บึงกาฬ',
-  'บึงกาฬ': 'บึงกาฬ',
-
-  'buriram': 'บุรีรัมย์',
-  'buri ram': 'บุรีรัมย์',
-  'บุรีรัมย์': 'บุรีรัมย์',
-
-  'maha sarakham': 'มหาสารคาม',
-  'mahasarakham': 'มหาสารคาม',
-  'มหาสารคาม': 'มหาสารคาม',
-
-  'mukdahan': 'มุกดาหาร',
-  'มุกดาหาร': 'มุกดาหาร',
-
-  'yasothon': 'ยโสธร',
-  'ยโสธร': 'ยโสธร',
-
-  'roi et': 'ร้อยเอ็ด',
-  'roiet': 'ร้อยเอ็ด',
-  'ร้อยเอ็ด': 'ร้อยเอ็ด',
-
-  'loei': 'เลย',
-  'เลย': 'เลย',
-
-  'si sa ket': 'ศรีสะเกษ',
-  'sisaket': 'ศรีสะเกษ',
-  'si saket': 'ศรีสะเกษ',
-  'ศรีสะเกษ': 'ศรีสะเกษ',
-
-  'sakon nakhon': 'สกลนคร',
-  'sakonnakhon': 'สกลนคร',
-  'สกลนคร': 'สกลนคร',
-
-  'surin': 'สุรินทร์',
-  'สุรินทร์': 'สุรินทร์',
-
-  'nong khai': 'หนองคาย',
-  'nongkhai': 'หนองคาย',
-  'หนองคาย': 'หนองคาย',
-
-  'nong bua lamphu': 'หนองบัวลำภู',
-  'nongbualamphu': 'หนองบัวลำภู',
-  'nlp': 'หนองบัวลำภู',
-  'หนองบัวลำภู': 'หนองบัวลำภู',
-
-  'amnat charoen': 'อำนาจเจริญ',
-  'amnatcharoen': 'อำนาจเจริญ',
-  'อำนาจเจริญ': 'อำนาจเจริญ',
-
-  'udon thani': 'อุดรธานี',
-  'udonthani': 'อุดรธานี',
-  'อุดรธานี': 'อุดรธานี',
-
-  'ubn': 'อุบลราชธานี',
-'ubon': 'อุบลราชธานี',
-'ubon ratchathani': 'อุบลราชธานี',
-'ubonratchathani': 'อุบลราชธานี',
-'อุบลราชธานี': 'อุบลราชธานี',
-};
-
-function normalizeEngineerProvinceName(value) {
-  let raw = String(value || '').trim();
-
-  if (!raw) {
-    return '';
-  }
-
-  let key = raw
-    .toLowerCase()
-    .replace(/[._-]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-  let compactKey = key.replace(/\s+/g, '');
-
-  return (
-    ENGINEER_PROVINCE_NAME_MAP[key] ||
-    ENGINEER_PROVINCE_NAME_MAP[compactKey] ||
-    raw
-  );
-}
-
-function getEngineerProvince(engineerData) {
-  engineerData = engineerData || {};
-
-  let province = normalizeEngineerProvinceName(
-    engineerData.province || ''
-  );
-
-  if (province) {
-    return province;
-  }
-
-  if (Array.isArray(engineerData.jobs)) {
-    let provinceJob = engineerData.jobs.find((job) => {
-      return String(
-        job?.['Province Name'] || ''
-      ).trim();
-    });
-
-    if (provinceJob) {
-      province = normalizeEngineerProvinceName(
-        provinceJob['Province Name'] || ''
-      );
-
-      if (province) {
-        return province;
-      }
-    }
-  }
-
-  return 'ไม่ระบุจังหวัด';
-}
-
 
 // ✅ 2. เติมงานจาก Assign to
-// เติมงานจาก Assign to
-// jobs เป็นข้อมูลที่ผ่านตัวกรอง Dashboard แล้ว
-jobs.forEach((r) => {
+// เติมงานจาก jobs ที่ผ่านตัวกรอง Dashboard
+jobs.forEach((job) => {
   let eng = String(
-    r['Assign to'] || ''
+    job['Assign to'] || ''
   ).trim();
 
   if (!eng) {
     return;
   }
 
-  let key = normalizeEngineerName(eng);
+  let normalizedEngineerKey =
+    normalizeEngineerName(eng);
 
   let staff =
-    shiftStaffMap[key] || {};
+    shiftStaffMap[
+      normalizedEngineerKey
+    ] || {};
 
   let jobProvince =
     normalizeEngineerProvinceName(
-      r['Province Name'] || ''
+      job['Province Name'] || ''
     );
 
   let staffProvince =
@@ -3538,17 +3580,17 @@ jobs.forEach((r) => {
       staff.province || ''
     );
 
-    let existingEngineerKey =
-  findEngineerObjectKey(
-    engineers,
-    eng
-  );
+  let existingEngineerKey =
+    findEngineerObjectKey(
+      engineers,
+      eng
+    );
 
-let engineerKey =
-  existingEngineerKey || eng;
+  let engineerKey =
+    existingEngineerKey || eng;
 
-if (!engineers[engineerKey]) {
-  engineers[engineerKey] = {
+  if (!engineers[engineerKey]) {
+    engineers[engineerKey] = {
       jobs: [],
       districts: new Set(),
       fromShift: false,
@@ -3562,42 +3604,48 @@ if (!engineers[engineerKey]) {
     };
   }
 
-  /*
-   * Engineer อาจถูกสร้างจาก Shift Daily ก่อน
-   * แต่ province ยังว่าง จึงเติมจาก Job ให้
-   */
-  if (!engineers[eng].province && jobProvince) {
-    engineers[eng].province = jobProvince;
+  if (
+    !engineers[engineerKey].province &&
+    jobProvince
+  ) {
+    engineers[engineerKey].province =
+      jobProvince;
   }
 
-  /*
-   * เติมข้อมูล Shift Staff ที่ยังขาด
-   */
-  if (!engineers[eng].mobile && staff.mobile) {
-    engineers[eng].mobile =
+  if (
+    !engineers[engineerKey].mobile &&
+    staff.mobile
+  ) {
+    engineers[engineerKey].mobile =
       staff.mobile;
   }
 
-  if (!engineers[eng].local && staff.local) {
-    engineers[eng].local =
+  if (
+    !engineers[engineerKey].local &&
+    staff.local
+  ) {
+    engineers[engineerKey].local =
       staff.local;
   }
 
-  if (!engineers[eng].shift && staff.shift) {
-    engineers[eng].shift =
+  if (
+    !engineers[engineerKey].shift &&
+    staff.shift
+  ) {
+    engineers[engineerKey].shift =
       staff.shift;
   }
 
-  engineers[eng].jobs.push(r);
+  engineers[engineerKey].jobs.push(job);
 
   let engineerDistrict = String(
-    r['District Name'] || ''
+    job['District Name'] || ''
   ).trim();
 
   if (engineerDistrict) {
-    engineers[eng].districts.add(
-      engineerDistrict
-    );
+    engineers[engineerKey]
+      .districts
+      .add(engineerDistrict);
   }
 });
 
@@ -10200,6 +10248,53 @@ function isDashboardJobFilterActive() {
     hasSearchFilter ||
     hasKpiFilter ||
     hasNetworkFilter ||
+    hasWorkFilter ||
+    hasStatusFilter
+  );
+}
+
+function isEngineerJobSpecificFilterActive() {
+  let hasKpiFilter =
+    Array.isArray(selected) &&
+    selected.length > 0 &&
+    selected[0] !== 'total';
+
+  let allWorkButtons =
+    document.querySelectorAll(
+      '.mode-tool[data-group="work"]' +
+      ':not([data-value="all"])'
+    );
+
+  let allWorkValues =
+    Array.from(allWorkButtons).map(
+      (button) => button.dataset.value
+    );
+
+  let hasWorkFilter =
+    allWorkValues.length > 0 &&
+    !allWorkValues.every((value) => {
+      return workSubFilters.includes(value);
+    });
+
+  let allStatusButtons =
+    document.querySelectorAll(
+      '.mode-tool[data-group="status"]' +
+      ':not([data-value="all"])'
+    );
+
+  let allStatusValues =
+    Array.from(allStatusButtons).map(
+      (button) => button.dataset.value
+    );
+
+  let hasStatusFilter =
+    allStatusValues.length > 0 &&
+    !allStatusValues.every((value) => {
+      return statusSubFilters.includes(value);
+    });
+
+  return (
+    hasKpiFilter ||
     hasWorkFilter ||
     hasStatusFilter
   );
