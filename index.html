@@ -3358,8 +3358,9 @@ jobs.forEach((r) => {
 }
 
 .engineer-name-row .engineer-name {
-  min-width: 0;
   flex: 1;
+  min-width: 0;
+  margin: 0;
 }
 
 .engineer-company-province-badge {
@@ -4169,7 +4170,7 @@ jobs.forEach((r) => {
     drop-shadow(0 0 5px rgba(253, 224, 71, 0.95))
     drop-shadow(0 0 10px rgba(249, 115, 22, 0.65));
 }
-    drop-shadow(0 0 10px
+    
             <\/style></head><body><div class="title"><h2>🧠 AI OPERATIONS BOARD</h2><div class="view-bar"><button class="view-btn active" onclick="window.changeView('district',this)">📋 Job Queue</button><button class="view-btn" onclick="window.changeView('root',this)">⚠️ Root Cause</button><button class="view-btn" onclick="window.changeView('engineer',this)">👨‍🔧 Engineer Workload</button><button class="view-btn" onclick="window.changeView('map',this)">🗺️ AI Map</button></div><div id="districtFilterBar" class="district-bar">
         <button class="district-btn active" onclick="window.filterDistrict('', this)">
           ทั้งหมด
@@ -4413,91 +4414,97 @@ Object.entries(engineers)
         </div>
       `;
 
-    engineerHtml += `
-      <div class="engineer-card ${cardClass}">
-        <div class="engineer-top">
-          <div class="engineer-avatar">
-            ${isPool ? '🛟' : '👷'}
-          </div>
+      engineerHtml += `
+  <div class="engineer-card ${cardClass}">
+    <div class="engineer-top">
 
-          <div class="engineer-head">
-  <div class="engineer-icon">👷</div>
-
-  <div style="flex:1;min-width:0">
-    <div class="engineer-name-row">
-  <h3 class="engineer-name">
-    ${getEngineerDisplayName(name)}
-  </h3>
-
-  ${getEngineerCompanyProvinceBadge(name, info)}
-</div>
-
-            <div class="engineer-badges">
-              <span class="eng-chip ${onDuty || isPool ? 'on' : 'off'}">
-                ${onDuty || isPool ? '🟢 Duty On' : '⚪ Duty Off'}
-              </span>
-
-              <span class="eng-chip ${workloadClass}">
-                ${workloadIcon} ${workloadText}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div class="engineer-info-grid">
-          <div class="eng-info-row">
-            <div class="eng-info-icon">📍</div>
-            <div class="eng-info-label">Current Area</div>
-            <div class="eng-info-value">${currentArea}</div>
-          </div>
-
-          <div class="eng-info-row">
-            <div class="eng-info-icon">📞</div>
-            <div class="eng-info-label">Mobile</div>
-            <div class="eng-info-value">${mobileHtml}</div>
-          </div>
-
-          <div class="eng-info-row">
-            <div class="eng-info-icon">🗺️</div>
-            <div class="eng-info-label">District</div>
-            <div class="eng-info-value">${obj.districts.size} District(s)</div>
-          </div>
-        </div>
-
-        <div class="engineer-district-list">
-          ${districtText}
-        </div>
-
-        <div class="engineer-stats">
-          <div class="eng-stat jobs">
-            <div class="eng-stat-label">Jobs</div>
-            <div class="eng-stat-value">${obj.jobs.length}</div>
-          </div>
-
-          <div class="eng-stat critical">
-            <div class="eng-stat-label">Critical</div>
-            <div class="eng-stat-value">${critical}</div>
-          </div>
-
-          <div class="eng-stat major">
-            <div class="eng-stat-label">Major</div>
-            <div class="eng-stat-value">${major}</div>
-          </div>
-
-          <div class="eng-stat overdue">
-            <div class="eng-stat-label">Overdue</div>
-            <div class="eng-stat-value">${overdue}</div>
-          </div>
-        </div>
-
-        <details class="engineer-jobs-box">
-          <summary>
-  📋 Jobs Detail : ${obj.jobs.length}
-</summary>
-          ${jobsHtml}
-        </details>
+      <div class="engineer-avatar">
+        ${isPool ? '🛟' : '👷'}
       </div>
-    `;
+
+      <div class="engineer-main">
+
+        <div class="engineer-name-row">
+          <div class="engineer-name">
+            ${getEngineerDisplayName(eng)}
+          </div>
+
+          ${getEngineerCompanyProvinceBadge(eng, obj)}
+        </div>
+
+        <div class="engineer-badges">
+          <span class="eng-chip ${onDuty || isPool ? 'on' : 'off'}">
+            ${onDuty || isPool ? '🟢 Duty On' : '⚪ Duty Off'}
+          </span>
+
+          <span class="eng-chip ${workloadClass}">
+            ${workloadIcon} ${workloadText}
+          </span>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="engineer-info-grid">
+
+      <div class="eng-info-row">
+        <div class="eng-info-icon">📍</div>
+        <div class="eng-info-label">Current Area</div>
+        <div class="eng-info-value">${currentArea}</div>
+      </div>
+
+      <div class="eng-info-row">
+        <div class="eng-info-icon">📞</div>
+        <div class="eng-info-label">Mobile</div>
+        <div class="eng-info-value">${mobileHtml}</div>
+      </div>
+
+      <div class="eng-info-row">
+        <div class="eng-info-icon">🗺️</div>
+        <div class="eng-info-label">District</div>
+        <div class="eng-info-value">
+          ${obj.districts.size} District(s)
+        </div>
+      </div>
+
+    </div>
+
+    <div class="engineer-district-list">
+      ${districtText}
+    </div>
+
+    <div class="engineer-stats">
+      <div class="eng-stat jobs">
+        <div class="eng-stat-label">Jobs</div>
+        <div class="eng-stat-value">${obj.jobs.length}</div>
+      </div>
+
+      <div class="eng-stat critical">
+        <div class="eng-stat-label">Critical</div>
+        <div class="eng-stat-value">${critical}</div>
+      </div>
+
+      <div class="eng-stat major">
+        <div class="eng-stat-label">Major</div>
+        <div class="eng-stat-value">${major}</div>
+      </div>
+
+      <div class="eng-stat overdue">
+        <div class="eng-stat-label">Overdue</div>
+        <div class="eng-stat-value">${overdue}</div>
+      </div>
+    </div>
+
+    <details class="engineer-jobs-box">
+      <summary>
+        📋 Jobs Detail : ${obj.jobs.length}
+      </summary>
+
+      ${jobsHtml}
+    </details>
+  </div>
+`;
+
   });
         html += `</div><div id="rootView" class="board" style="display:none">${rootHtml}</div><div id="engineerView" class="board" style="display:none">${engineerHtml}</div><div id="mapView"><div class="map-panel">
   <button
