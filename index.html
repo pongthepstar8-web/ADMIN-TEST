@@ -2480,12 +2480,6 @@ console.log('DASHBOARD DATA UPDATED:', {
   rows: latestDashboardData.length
 });
 
-    dashboardDataVersion++;
-
-    console.log('DASHBOARD DATA UPDATED:', {
-      version: dashboardDataVersion,
-      rows: data.length
-    });
 
     // อ่าน Shift Daily จาก Sheet: CM FE3BB Shift Daily
     loadShiftDailyFromCMFE3BBShiftDaily(wb);
@@ -3370,6 +3364,13 @@ jobs.forEach((r) => {
   }
 
   engineers[eng].jobs.push(r);
+  let engineerDistrict = String(
+  r['District Name'] || ''
+).trim();
+
+if (engineerDistrict) {
+  engineers[eng].districts.add(engineerDistrict);
+}
 });
 
         let districtButtons = Object.keys(districts)
@@ -4547,17 +4548,14 @@ Object.entries(engineers)
         </div>
       `;
 
-      let mobileHtml = renderMobileLink(obj.mobile);
-
-let engineerProvince = getEngineerProvince(obj);
-
-let jobsHtml = obj.jobs.length
+      let engineerProvince = getEngineerProvince(obj);
 
       engineerHtml += `
-      <div
-  class="engineer-card ${cardClass}"
-  data-province="${engineerProvince}"
->
+  <div
+    class="engineer-card ${cardClass}"
+    data-province="${engineerProvince}"
+  >
+    <div class="engineer-top">
 
       <div class="engineer-avatar">
         ${isPool ? '🛟' : '👷'}
@@ -4659,14 +4657,6 @@ let jobsHtml = obj.jobs.length
   </div>
 
   <div
-    id="engineerProvinceFilterBar"
-    class="engineer-province-filter-bar"
-    style="display:none"
-  >
-    ${engineerProvinceButtons}
-  </div>
-
-  <div
   id="engineerProvinceFilterBar"
   class="engineer-province-filter-bar"
   style="display:none"
@@ -4682,8 +4672,8 @@ let jobsHtml = obj.jobs.length
   ${engineerHtml}
 </div>
 
-  <div id="mapView">
-    <div class="map-panel"><div class="map-panel">
+<div id="mapView">
+  <div class="map-panel">
   <button
     class="map-btn"
     id="routeSimBtn"
