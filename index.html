@@ -3114,6 +3114,31 @@ sourceData.forEach((r) => {
           jobs.push({ ...r, score, overdue, limit });
         });
         jobs.sort((a, b) => b.score - a.score);
+        /*
+ * จังหวัดที่เหลืออยู่หลังผ่านตัวกรองทั้งหมดของ Dashboard:
+ * Province, Search/Zone, Work, Status, Network Group และ KPI
+ */
+let dashboardFilteredEngineerProvinces = new Set();
+
+jobs.forEach((job) => {
+  let province = normalizeEngineerProvinceName(
+    job['Province Name'] || ''
+  );
+
+  if (province) {
+    dashboardFilteredEngineerProvinces.add(province);
+  }
+});
+
+console.log('ENGINEER WORKLOAD FILTER CONTEXT:', {
+  selectedProvince: prov || 'ALL',
+  searchText: aiSearchText || 'ALL',
+  networkGroups: [...networkGroupSubFilters],
+  workFilters: [...workSubFilters],
+  statusFilters: [...statusSubFilters],
+  provinces: [...dashboardFilteredEngineerProvinces],
+  filteredJobs: jobs.length
+});
         let engineerNames = [
           ...new Set(
             jobs.map((x) => (x['Assign to'] || '').trim()).filter(Boolean)
@@ -3216,12 +3241,42 @@ shiftStaffMap[normalizeEngineerName('Sukkamon Sanyamoon')]
 
 
 // ✅ 1. สร้างรายชื่อช่างจาก CM FE3BB Shift Daily เฉพาะจังหวัดที่เลือก
+// สร้างรายชื่อช่างจาก Shift Daily
+// โดยใช้จังหวัดที่เหลือจากผลกรอง Dashboard
 Object.values(shiftStaffMap).forEach((staff) => {
   let eng = String(staff.name || '').trim();
 
-  if (!eng) return;
+  if (!eng) {
+    return;
+  }
 
-  if (!isMatchTopSearchProvinceGroup(staff.province)) {
+  let staffProvince = normalizeEngineerProvinceName(
+    staff.province || ''
+  );
+
+  /*
+   * ถ้า Dashboard มีผลลัพธ์ Job:
+   * รับเฉพาะช่างที่จังหวัดอยู่ในผลกรองนั้น
+   */
+  if (
+    dashboardFilteredEngineerProvinces.size > 0 &&
+    !dashboardFilteredEngineerProvinces.has(staffProvince)
+  ) {
+    return;
+  }
+
+  /*
+   * ถ้า Dashboard ไม่เหลือ Job เลย:
+   * ไม่ควรแสดง Shift Staff ทั้งประเทศ
+   */
+  if (
+    jobs.length === 0 &&
+    (
+      prov ||
+      aiSearchText ||
+      isNetworkGroupFilterNarrowed()
+    )
+  ) {
     return;
   }
 
@@ -3231,16 +3286,18 @@ Object.values(shiftStaffMap).forEach((staff) => {
       districts: new Set(),
       fromShift: true,
       mobile: String(staff.mobile || '')
-        .replace(/tel:\S+\s*/i, '')
+        .replace(/^tel:\S+\s*/i, '')
         .trim(),
       local: staff.local || '',
       shift: staff.shift || '',
-      province: staff.province || ''
+      province: staffProvince
     };
   }
 
   if (!engineers[eng].mobile && staff.mobile) {
-    engineers[eng].mobile = String(staff.mobile || '')
+    engineers[eng].mobile = String(
+      staff.mobile || ''
+    )
       .replace(/^tel:\S+\s*/i, '')
       .trim();
   }
@@ -3461,7 +3518,6 @@ jobs.forEach((r) => {
 if (engineerDistrict) {
   engineers[eng].districts.add(engineerDistrict);
 }
-});
 
         let districtButtons = Object.keys(districts)
           .sort()
@@ -9982,6 +10038,25 @@ function initToolDefaultAll() {
 
         return 'created';
       }
+
+      function isNetworkGroupFilterNarrowed() {
+  let allNetworkButtons = document.querySelectorAll(
+    '.mode-tool[data-group="network"]:not([data-value="all"])'
+  );
+
+  let allValues = Array.from(allNetworkButtons).map(
+    (button) => button.dataset.value
+  );
+
+  if (!allValues.length) {
+    return false;
+  }
+
+  return !allValues.every((value) => {
+    return networkGroupSubFilters.includes(value);
+  });
+}
+
       function passToolSubFilter(r) {
         let title = r['Job Title'] || '';
 
