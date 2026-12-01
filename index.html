@@ -3313,6 +3313,35 @@ function getEngineerDisplayName(engineerName) {
     .trim();
 }
 
+function getEngineerProvince(engineerData) {
+  engineerData = engineerData || {};
+
+  let province = String(
+    engineerData.province || ''
+  ).trim();
+
+  if (province) {
+    return province;
+  }
+
+  if (Array.isArray(engineerData.jobs)) {
+    let provinceJob = engineerData.jobs.find((job) => {
+      return String(
+        job?.['Province Name'] || ''
+      ).trim();
+    });
+
+    if (provinceJob) {
+      return String(
+        provinceJob['Province Name'] || ''
+      ).trim();
+    }
+  }
+
+  return 'ไม่ระบุจังหวัด';
+}
+
+
 // ✅ 2. เติมงานจาก Assign to
 jobs.forEach((r) => {
   let jobProvince = r['Province Name'] || '';
@@ -3373,6 +3402,48 @@ jobs.forEach((r) => {
   justify-content: space-between;
   gap: 10px;
   width: 100%;
+}
+
+.engineer-province-filter-bar {
+  display: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin: 4px auto 2px;
+  padding: 10px 20px;
+  max-width: 1500px;
+}
+
+.engineer-province-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 13px;
+  border: 1px solid #334155;
+  border-radius: 999px;
+  background: #1e293b;
+  color: #e2e8f0;
+  font-family: Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.engineer-province-btn:hover {
+  border-color: #38bdf8;
+  color: #ffffff;
+  background: #0f172a;
+  box-shadow: 0 0 9px rgba(56, 189, 248, 0.35);
+}
+
+.engineer-province-btn.active {
+  border-color: #a78bfa;
+  color: #ffffff;
+  background: linear-gradient(135deg, #7c3aed, #9333ea);
+  box-shadow: 0 0 12px rgba(124, 58, 237, 0.55);
 }
 
 .engineer-name-row .engineer-name {
@@ -4345,6 +4416,50 @@ console.log(
   shiftNames.filter((x) => !engineerKeys.includes(x))
 );
 
+let engineerProvinceCounts = {};
+
+Object.values(engineers).forEach((engineerData) => {
+  let province = getEngineerProvince(engineerData);
+
+  engineerProvinceCounts[province] =
+    (engineerProvinceCounts[province] || 0) + 1;
+});
+
+let engineerProvinceButtons =
+  `
+    <button
+      class="engineer-province-btn active"
+      onclick="window.filterEngineerProvince('', this)"
+    >
+      👷 ทุกจังหวัด (${Object.keys(engineers).length})
+    </button>
+  ` +
+  Object.keys(engineerProvinceCounts)
+    .sort((a, b) => {
+      if (a === 'ไม่ระบุจังหวัด') return 1;
+      if (b === 'ไม่ระบุจังหวัด') return -1;
+
+      return a.localeCompare(b, 'th');
+    })
+    .map((provinceName) => {
+      let safeProvince = String(provinceName)
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'");
+
+      return `
+        <button
+          class="engineer-province-btn"
+          onclick="window.filterEngineerProvince('${safeProvince}', this)"
+        >
+          📍 ${provinceName}
+          (${engineerProvinceCounts[provinceName]})
+        </button>
+      `;
+    })
+    .join('');
+
+
+
 let engineerHtml = '';
 
 Object.entries(engineers)
@@ -4432,9 +4547,17 @@ Object.entries(engineers)
         </div>
       `;
 
+      let mobileHtml = renderMobileLink(obj.mobile);
+
+let engineerProvince = getEngineerProvince(obj);
+
+let jobsHtml = obj.jobs.length
+
       engineerHtml += `
-  <div class="engineer-card ${cardClass}">
-    <div class="engineer-top">
+      <div
+  class="engineer-card ${cardClass}"
+  data-province="${engineerProvince}"
+>
 
       <div class="engineer-avatar">
         ${isPool ? '🛟' : '👷'}
@@ -4524,7 +4647,43 @@ Object.entries(engineers)
 `;
 
   });
-        html += `</div><div id="rootView" class="board" style="display:none">${rootHtml}</div><div id="engineerView" class="board" style="display:none">${engineerHtml}</div><div id="mapView"><div class="map-panel">
+  html += `
+  </div>
+
+  <div
+    id="rootView"
+    class="board"
+    style="display:none"
+  >
+    ${rootHtml}
+  </div>
+
+  <div
+    id="engineerProvinceFilterBar"
+    class="engineer-province-filter-bar"
+    style="display:none"
+  >
+    ${engineerProvinceButtons}
+  </div>
+
+  <div
+  id="engineerProvinceFilterBar"
+  class="engineer-province-filter-bar"
+  style="display:none"
+>
+  ${engineerProvinceButtons}
+</div>
+
+<div
+  id="engineerView"
+  class="board"
+  style="display:none"
+>
+  ${engineerHtml}
+</div>
+
+  <div id="mapView">
+    <div class="map-panel"><div class="map-panel">
   <button
     class="map-btn"
     id="routeSimBtn"
@@ -9133,20 +9292,37 @@ w.document.addEventListener('click', function (e) {
             .querySelectorAll('.view-btn')
             .forEach((x) => x.classList.remove('active'));
           btn.classList.add('active');
-          let engineerView = w.document.getElementById('engineerView'),
-            districtView = w.document.getElementById('districtView'),
-            rootView = w.document.getElementById('rootView'),
-            mapView = w.document.getElementById('mapView'),
-            districtFilterBar = w.document.getElementById('districtFilterBar');
+          let engineerView =
+    w.document.getElementById('engineerView'),
+  engineerProvinceFilterBar =
+    w.document.getElementById('engineerProvinceFilterBar'),
+  districtView =
+    w.document.getElementById('districtView'),
+  rootView =
+    w.document.getElementById('rootView'),
+  mapView =
+    w.document.getElementById('mapView'),
+  districtFilterBar =
+    w.document.getElementById('districtFilterBar');
           if (engineerView) engineerView.style.display = 'none';
+          if (engineerProvinceFilterBar) {
+  engineerProvinceFilterBar.style.display = 'none';
+}
           if (districtView) districtView.style.display = 'none';
           if (rootView) rootView.style.display = 'none';
           if (mapView) mapView.style.display = 'none';
           if (districtFilterBar) districtFilterBar.style.display = 'none';
           switch (view) {
             case 'engineer':
-              if (engineerView) engineerView.style.display = 'flex';
-              break;
+  if (engineerView) {
+    engineerView.style.display = 'flex';
+  }
+
+  if (engineerProvinceFilterBar) {
+    engineerProvinceFilterBar.style.display = 'flex';
+  }
+
+  break;
             case 'district':
               if (districtView) districtView.style.display = 'flex';
               if (districtFilterBar) districtFilterBar.style.display = 'flex';
@@ -9166,6 +9342,38 @@ w.document.addEventListener('click', function (e) {
 w.currentNearbyEngineerKey = '';
 w.currentNearbyEngineerName = '';
 w.window.changeView = w.changeView;
+
+w.filterEngineerProvince = function (province, btn) {
+  let targetProvince = String(province || '')
+    .trim()
+    .toLowerCase();
+
+  w.document
+    .querySelectorAll('.engineer-province-btn')
+    .forEach((button) => {
+      button.classList.remove('active');
+    });
+
+  if (btn) {
+    btn.classList.add('active');
+  }
+
+  w.document
+    .querySelectorAll('#engineerView .engineer-card')
+    .forEach((card) => {
+      let cardProvince = String(
+        card.dataset.province || ''
+      )
+        .trim()
+        .toLowerCase();
+
+      let show =
+        !targetProvince ||
+        cardProvince === targetProvince;
+
+      card.style.display = show ? '' : 'none';
+    });
+};
 
         w.filterEngineer = function (assign, btn) {
           w.selectedEngineer = (assign || '').toLowerCase().trim();
