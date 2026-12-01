@@ -1927,35 +1927,48 @@ function isMatchTopSearchProvinceGroup(provinceName) {
   return groupKeys.includes(provinceCode);
 }
 
-function getShiftStaffMapByProvince(province) {
-  let matchKeys = getProvinceMatchKeys(province);
+function getShiftStaffMapByProvince(
+  province
+) {
+  let matchKeys =
+    getProvinceMatchKeys(province);
 
   let map = {};
 
   getShiftStaffRows()
-    .filter((x) => {
-      if (!province) return true;
+    .filter((staff) => {
+      if (!province) {
+        return true;
+      }
 
-      let p = normalizeProvinceForShift(x.province);
+      let staffProvince =
+        normalizeProvinceForShift(
+          staff.province
+        );
 
-      return matchKeys.includes(p);
+      return matchKeys.includes(
+        staffProvince
+      );
     })
-    .forEach((x) => {
-      let key = normalizeEngineerName(x.name);
+    .forEach((staff) => {
+      let key = normalizeEngineerName(
+        staff.name
+      );
 
-      if (!key) return;
+      if (!key) {
+        return;
+      }
 
-      if (!isMatchTopSearchProvinceGroup(x.province)) {
-  return;
-}
-
-map[key] = {
-  name: x.name || '',
-  mobile: formatMobileDisplay(x.mobile),
-  province: x.province || '',
-  local: x.local || '',
-  shift: x.shift || ''
-};
+      map[key] = {
+        name: staff.name || '',
+        mobile: formatMobileDisplay(
+          staff.mobile
+        ),
+        province:
+          staff.province || '',
+        local: staff.local || '',
+        shift: staff.shift || ''
+      };
     });
 
   return map;
@@ -3243,65 +3256,80 @@ shiftStaffMap[normalizeEngineerName('Sukkamon Sanyamoon')]
 // ✅ 1. สร้างรายชื่อช่างจาก CM FE3BB Shift Daily เฉพาะจังหวัดที่เลือก
 // สร้างรายชื่อช่างจาก Shift Daily
 // โดยใช้จังหวัดที่เหลือจากผลกรอง Dashboard
-Object.values(shiftStaffMap).forEach((staff) => {
-  let eng = String(staff.name || '').trim();
+Object.values(shiftStaffMap).forEach(
+  (staff) => {
+    let eng = String(
+      staff.name || ''
+    ).trim();
 
-  if (!eng) {
-    return;
+    if (!eng) {
+      return;
+    }
+
+    let staffProvince =
+      normalizeEngineerProvinceName(
+        staff.province || ''
+      );
+
+    /*
+     * ถ้ามี Job หลังกรอง:
+     * แสดง Shift Staff เฉพาะจังหวัด
+     * ที่ยังอยู่ในผลลัพธ์ Dashboard
+     */
+    if (
+      jobs.length > 0 &&
+      !dashboardFilteredEngineerProvinces.has(
+        staffProvince
+      )
+    ) {
+      return;
+    }
+
+    /*
+     * ถ้า Dashboard มีตัวกรอง
+     * แต่ไม่เหลือ Job:
+     * ไม่แสดง Shift Staff ทั้งหมด
+     */
+    if (
+      jobs.length === 0 &&
+      isDashboardJobFilterActive()
+    ) {
+      return;
+    }
+
+      if (!engineers[eng]) {
+        engineers[eng] = {
+        jobs: [],
+        districts: new Set(),
+        fromShift: true,
+        mobile: String(
+          staff.mobile || ''
+        )
+          .replace(
+            /^tel:\S+\s*/i,
+            ''
+          )
+          .trim(),
+        local: staff.local || '',
+        shift: staff.shift || '',
+        province: staffProvince
+      };
+    }
+
+    if (
+      !engineers[eng].mobile &&
+      staff.mobile
+    ) {
+      engineers[eng].mobile =
+        String(staff.mobile || '')
+          .replace(
+            /^tel:\S+\s*/i,
+            ''
+          )
+          .trim();
+    }
   }
-
-  let staffProvince = normalizeEngineerProvinceName(
-    staff.province || ''
-  );
-
-  /*
-   * ถ้า Dashboard มีผลลัพธ์ Job:
-   * รับเฉพาะช่างที่จังหวัดอยู่ในผลกรองนั้น
-   */
-  if (
-    dashboardFilteredEngineerProvinces.size > 0 &&
-    !dashboardFilteredEngineerProvinces.has(staffProvince)
-  ) {
-    return;
-  }
-
-  /*
-   * ถ้า Dashboard ไม่เหลือ Job เลย:
-   * ไม่ควรแสดง Shift Staff ทั้งประเทศ
-   */
-  if (
-    jobs.length === 0 &&
-    (
-      prov ||
-      aiSearchText ||
-      isNetworkGroupFilterNarrowed()
-    )
-  ) {
-    return;
-  }
-
-  if (!engineers[eng]) {
-    engineers[eng] = {
-      jobs: [],
-      districts: new Set(),
-      fromShift: true,
-      mobile: String(staff.mobile || '')
-        .replace(/^tel:\S+\s*/i, '')
-        .trim(),
-      local: staff.local || '',
-      shift: staff.shift || '',
-      province: staffProvince
-    };
-  }
-
-  if (!engineers[eng].mobile && staff.mobile) {
-    engineers[eng].mobile = String(
-      staff.mobile || ''
-    )
-      .replace(/^tel:\S+\s*/i, '')
-      .trim();
-  }
-});
+);
 
 function getEngineerCompanyProvinceBadge(
   engineerName,
@@ -3484,40 +3512,94 @@ function getEngineerProvince(engineerData) {
 
 
 // ✅ 2. เติมงานจาก Assign to
+// เติมงานจาก Assign to
+// jobs เป็นข้อมูลที่ผ่านตัวกรอง Dashboard แล้ว
 jobs.forEach((r) => {
-  let jobProvince = r['Province Name'] || '';
+  let eng = String(
+    r['Assign to'] || ''
+  ).trim();
 
-  if (!isMatchTopSearchProvinceGroup(jobProvince)) {
+  if (!eng) {
     return;
   }
 
-  let eng = (r['Assign to'] || '').trim();
-
-  if (!eng) return;
-
   let key = normalizeEngineerName(eng);
-  let staff = shiftStaffMap[key] || {};
 
-  if (!engineers[eng]) {
-    engineers[eng] = {
+  let staff =
+    shiftStaffMap[key] || {};
+
+  let jobProvince =
+    normalizeEngineerProvinceName(
+      r['Province Name'] || ''
+    );
+
+  let staffProvince =
+    normalizeEngineerProvinceName(
+      staff.province || ''
+    );
+
+    let existingEngineerKey =
+  findEngineerObjectKey(
+    engineers,
+    eng
+  );
+
+let engineerKey =
+  existingEngineerKey || eng;
+
+if (!engineers[engineerKey]) {
+  engineers[engineerKey] = {
       jobs: [],
       districts: new Set(),
       fromShift: false,
       mobile: staff.mobile || '',
       local: staff.local || '',
       shift: staff.shift || '',
-      province: staff.province || ''
+      province:
+        staffProvince ||
+        jobProvince ||
+        ''
     };
   }
 
-  engineers[eng].jobs.push(r);
-  let engineerDistrict = String(
-  r['District Name'] || ''
-).trim();
+  /*
+   * Engineer อาจถูกสร้างจาก Shift Daily ก่อน
+   * แต่ province ยังว่าง จึงเติมจาก Job ให้
+   */
+  if (!engineers[eng].province && jobProvince) {
+    engineers[eng].province = jobProvince;
+  }
 
-if (engineerDistrict) {
-  engineers[eng].districts.add(engineerDistrict);
-}
+  /*
+   * เติมข้อมูล Shift Staff ที่ยังขาด
+   */
+  if (!engineers[eng].mobile && staff.mobile) {
+    engineers[eng].mobile =
+      staff.mobile;
+  }
+
+  if (!engineers[eng].local && staff.local) {
+    engineers[eng].local =
+      staff.local;
+  }
+
+  if (!engineers[eng].shift && staff.shift) {
+    engineers[eng].shift =
+      staff.shift;
+  }
+
+  engineers[eng].jobs.push(r);
+
+  let engineerDistrict = String(
+    r['District Name'] || ''
+  ).trim();
+
+  if (engineerDistrict) {
+    engineers[eng].districts.add(
+      engineerDistrict
+    );
+  }
+});
 
         let districtButtons = Object.keys(districts)
           .sort()
@@ -10055,6 +10137,72 @@ function initToolDefaultAll() {
   return !allValues.every((value) => {
     return networkGroupSubFilters.includes(value);
   });
+}
+
+function isDashboardJobFilterActive() {
+  let hasProvinceFilter =
+    Boolean(
+      String(
+        $('#provinceFilter').val() || ''
+      ).trim()
+    );
+
+  let hasSearchFilter =
+    Boolean(
+      String(
+        $('#search').val() || ''
+      ).trim()
+    );
+
+  let hasKpiFilter =
+    Array.isArray(selected) &&
+    selected.length > 0;
+
+  let hasNetworkFilter =
+    isNetworkGroupFilterNarrowed();
+
+  let allWorkButtons =
+    document.querySelectorAll(
+      '.mode-tool[data-group="work"]' +
+      ':not([data-value="all"])'
+    );
+
+  let allWorkValues =
+    Array.from(allWorkButtons).map(
+      (button) => button.dataset.value
+    );
+
+  let hasWorkFilter =
+    allWorkValues.length > 0 &&
+    !allWorkValues.every((value) => {
+      return workSubFilters.includes(value);
+    });
+
+  let allStatusButtons =
+    document.querySelectorAll(
+      '.mode-tool[data-group="status"]' +
+      ':not([data-value="all"])'
+    );
+
+  let allStatusValues =
+    Array.from(allStatusButtons).map(
+      (button) => button.dataset.value
+    );
+
+  let hasStatusFilter =
+    allStatusValues.length > 0 &&
+    !allStatusValues.every((value) => {
+      return statusSubFilters.includes(value);
+    });
+
+  return (
+    hasProvinceFilter ||
+    hasSearchFilter ||
+    hasKpiFilter ||
+    hasNetworkFilter ||
+    hasWorkFilter ||
+    hasStatusFilter
+  );
 }
 
       function passToolSubFilter(r) {
